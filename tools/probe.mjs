@@ -91,6 +91,20 @@ try {
   const firstRowAsc = await page.locator("#prov-body tr:first-child td:nth-child(2)").innerText();
   check("sort toggles ascending puts 广东 first", firstRowAsc === "广东");
 
+  // province tile map: 10 tiles, click filters table, CSV button exists
+  check("tile map has 10 province tiles", (await page.locator("#prov-map .prov-tile").count()) === 10);
+  check("tile map shows 广东 14.16", (await page.locator("#prov-map svg").innerHTML()).includes("14.16"));
+  await page.click("#prov-map .prov-tile[data-prov='四川']");
+  await page.waitForTimeout(300);
+  rows = await page.locator("#prov-body tr").count();
+  const onlyRow = await page.locator("#prov-body tr:first-child td:nth-child(2)").innerText();
+  check("click 四川 tile filters to 1 row", rows === 1 && onlyRow === "四川");
+  check("search box synced to 四川", (await page.locator("#prov-search").inputValue()) === "四川");
+  await page.fill("#prov-search", "");
+  await page.waitForTimeout(300);
+  check("clearing search restores 10 rows", (await page.locator("#prov-body tr").count()) === 10);
+  check("CSV download button exists", (await page.locator("#prov-csv").count()) === 1);
+
   // no external requests
   const reqs = [];
   page.on("request", (r) => reqs.push(r.url()));

@@ -218,11 +218,15 @@ function viewRegions() {
   '<section class="page-head"><h1>地区对比 · 省域经济</h1><p>2024 年东部地区生产总值 70.24 万亿元，中部 28.72 万亿元，西部 28.74 万亿元，东北 6.35 万亿元。</p></section>' +
   '<div class="card"><h2>四大地区生产总值 · 2024 年</h2>' + areaBars +
   '<p class="card-note">单位：万亿元。四大地区合计 134.03 万亿元，与全国 134.91 万亿元的差额来自地区与全国核算口径差异。</p></div>' +
+  '<div class="grid-2">' +
+  '<div class="card"><h2>GDP 前十省分布图 · 2024 年</h2><div class="prov-map" id="prov-map">' + provinceTileMap() + '</div>' + provMapLegend() +
+  '<p class="card-note">方格示意地图：每格一省，按大致方位排列，格内数字为 GDP（万亿元）。只列前十省，其余省份未在表中列出。点一格可筛选右侧表格。</p>' +
+  provTop10Summary() + '</div>' +
   '<div class="card"><h2>GDP 前十省（区、市）· 2024 年</h2>' +
   '<div class="controls"><input id="prov-search" type="search" placeholder="搜省份，如：广东、江苏…" value="' + escText(provQuery) + '">' +
   '<div class="seg" id="prov-region">' + ["全部", "东部", "中部", "西部", "东北"].map(function (rg) {
     return '<button data-region="' + rg + '"' + (provRegion === rg ? ' class="on"' : "") + '>' + rg + '</button>';
-  }).join("") + '</div></div>' +
+  }).join("") + '</div><button class="btn-ghost" id="prov-csv" type="button">下载前十省 CSV</button></div>' +
   '<p class="card-note" id="prov-count"></p>' +
   '<table class="data-table"><thead><tr>' +
   '<th><button class="th-sort" data-key="rank">排名</button></th>' +
@@ -231,6 +235,7 @@ function viewRegions() {
   '<th><button class="th-sort" data-key="growth">增速</button></th>' +
   '<th>地区</th></tr></thead><tbody id="prov-body"></tbody></table>' +
   '<p class="card-note">广东连续 36 年居全国首位，占全国经济总量 10.5%。点击表头可按排名、GDP、增速排序。</p></div>' +
+  '</div>' +
   '<div class="grid-2">' +
   '<div class="card"><h2>区域重大战略 · 2024 年</h2><ul class="fact-list">' +
   r.belts.map(function (b) { return '<li><b>' + b.name + '</b><span>' + b.value.toFixed(2) + ' 万亿元，增长 ' + b.growth.toFixed(1) + '%</span></li>'; }).join("") + '</ul></div>' +
@@ -299,6 +304,41 @@ function wireRegionControls() {
   var search = document.getElementById("prov-search");
   var regionBox = document.getElementById("prov-region");
   renderProvinceTable();
+  function applyQuery(q) {
+    provQuery = q;
+    if (search) search.value = q;
+    renderProvinceTable();
+  }
+  var map = document.getElementById("prov-map");
+  if (map) {
+    map.addEventListener("click", function (e) {
+      var tile = e.target.closest(".prov-tile");
+      if (!tile) return;
+      applyQuery(tile.getAttribute("data-prov"));
+    });
+    map.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var tile = e.target.closest(".prov-tile");
+      if (!tile) return;
+      e.preventDefault();
+      applyQuery(tile.getAttribute("data-prov"));
+    });
+  }
+  var csvBtn = document.getElementById("prov-csv");
+  if (csvBtn) csvBtn.addEventListener("click", function () {
+    var lines = ["排名,省份,GDP（万亿元）,增速（%）,地区"];
+    STATS.regions.provinces.forEach(function (r) {
+      lines.push([r.rank, r.name, r.value.toFixed(2), r.growth.toFixed(1), r.region].join(","));
+    });
+    var blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gdp-top10-2024.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
   if (search) search.addEventListener("input", function () {
     provQuery = search.value.trim();
     renderProvinceTable();

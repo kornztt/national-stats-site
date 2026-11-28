@@ -50,18 +50,14 @@ try {
   await shoot("02-economy.png", "#/economy", 1280, 720, async (page) => {
     await page.click("#gdp-type button[data-type='bar']");
   }, async (page) => {
-    // 往下滚：柱状图下半截 + 注释行留在画面上方，再把产业环形图与分季度图/表两张卡都拍进来，不留白。
-    await scrollToEl(page, "#view .grid-2", 200);
+    // 滚到 GDP 图表卡顶部：标题、切换按钮、柱子数值标签、x 轴全部完整进画面，
+    // 上一版滚到 grid-2 把柱状图拦腰截断了。
+    await scrollToEl(page, "#view .card", 70);
   });
-  await shoot("03-regions.png", "#/regions", 1280, 720, async (page) => {
-    await page.fill("#prov-search", "江");
-  }, async (page) => {
-    // 往下滚到省表卡片：搜索框 + 全部两行省表 + 注释行进画面，下方区域卡片也露出来。
-    await page.evaluate(() => {
-      const cards = document.querySelectorAll("#view > .card");
-      const el = cards[1];
-      if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70);
-    });
+  await shoot("03-regions.png", "#/regions", 1280, 720, null, async (page) => {
+    // 搜索框保持空白：滚到地图+表格那一栏，地图完整、1–10 名表格完整进画面。
+    // 上一版填了“江”，表格只剩 2 行。
+    await scrollToEl(page, "#view .grid-2", 70);
   });
   await shoot("04-mobile.png", "#/", 390, 844);
 } finally {
